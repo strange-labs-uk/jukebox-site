@@ -1,15 +1,64 @@
 /* Palette and type lifted from the app's own theme so the two read as one product.
-   Source: jukebox/client/src/styles/theme.css */
+   Source: jukebox/client/src/styles/theme.css
+
+   These are copies, not a shared source, so the app's palette moving will not
+   move these. Both blocks were checked against the app on 2026-12-07.
+
+   **Gold is split by role and the split is load-bearing.** `gold` fills a
+   shape and `gold-ink` is what gold is drawn as. They are the same value in
+   dark and diverge in light, where #f4a100 is 1.96:1 on cream and so can never
+   be text, a border or an icon. Anything drawn takes `gold-ink`; anything
+   filled takes `gold` with `on-gold` on top of it. Getting this wrong is
+   invisible in dark mode and illegible in light. */
 :root {
     --canvas: #0f0a06;
+    --surface: #1a1008;
+    --surface-raised: #2a1a0c;
     --subtle: #3a2410;
     --divider: #6b4a30;
     --ink: #f5e6c8;
     --ink-dim: #c4906a;
+    --ink-faint: #a08a78;
     --gold: #f4a100;
+    --gold-hover: #db8f00;
+    --gold-ink: #f4a100;
+    --gold-ink-hover: #db8f00;
+    --gold-muted: #3d2800;
+    --on-gold: #0f0a06;
+    --shot-shadow: rgb(0 0 0 / 0.55);
+
+    /* The note field's opacities are authored inline per note and tuned for a
+       bright gold on near-black. Bronze on cream at the same values is not
+       there at all, so light scales them rather than restating 24 inline
+       styles. */
+    --note-boost: 1;
 
     --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
     --display: "Bebas Neue", "Impact", ui-sans-serif, sans-serif;
+
+    --column: 34rem;
+}
+
+/* Light. Dark is the base above, so this restates only what differs, exactly
+   as the app's theme file does. The default is dark rather than the system
+   preference, which is the app's own decision: the gold on near-black is the
+   brand, and a visitor who wants light has the toggle. Following
+   `prefers-color-scheme` instead is a one-line change in the head script. */
+:root[data-theme="light"] {
+    --canvas: #faf6ee;
+    --surface: #f3ead9;
+    --surface-raised: #ebdfc8;
+    --subtle: #e2d6c0;
+    --divider: #9c8060;
+    --ink: #231608;
+    --ink-dim: #6b4a30;
+    --ink-faint: #6b5d52;
+    --gold-ink: #8a5500;
+    --gold-ink-hover: #6f4400;
+    --gold-muted: #fbeccb;
+    --on-gold: #231608;
+    --shot-shadow: rgb(35 22 8 / 0.28);
+    --note-boost: 1.7;
 }
 
 *,
@@ -33,21 +82,107 @@ main {
     position: relative;
     z-index: 1;
     width: 100%;
-    max-width: 44rem;
+    max-width: 62rem;
     margin-inline: auto;
-    padding: 3rem 1.25rem 4rem;
+    padding: 0 1.25rem 4rem;
 }
 
 section {
     text-align: center;
 }
 
-.hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: min(100dvh, 46rem);
+/* The readable measure, independent of the page width the cards and shots want.
+   Every run of prose is centred in it rather than stretching to the container. */
+.lead,
+.section-lead {
+    max-width: var(--column);
+    margin-inline: auto;
+}
+
+/* ─── Reveal on scroll ───────────────────────────────────────
+   Scoped to `.js`, which the head adds before first paint, so a page with no
+   scripting shows every section instead of hiding them all permanently. */
+.js .reveal {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+        opacity 600ms ease,
+        transform 600ms ease;
+}
+
+.js .reveal.in {
+    opacity: 1;
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .js .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+/* ─── Theme toggle ─────────────────────────────────────────
+   The circle, the border and the hover colour match the app's own
+   `ThemeToggle` so the two read as one control.
+
+   **The icons are drawn, not typed.** The loaded Inter subset carries neither
+   a sun nor a moon glyph, so `☼` and `☾` fall back to whatever the system has
+   and the control goes effectively invisible. Drawn paths also inherit
+   `currentColor`, so one icon serves both palettes.
+
+   Hidden without scripting, because a toggle that cannot toggle is worse than
+   no toggle. */
+.theme-toggle {
+    display: none;
+}
+
+.js .theme-toggle {
+    position: fixed;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.theme-toggle span {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 1px solid var(--ink-faint);
+    border-radius: 999px;
+    background: var(--surface-raised);
+    transition:
+        color 150ms ease,
+        border-color 150ms ease;
+}
+
+.theme-toggle:hover span,
+.theme-toggle:focus-visible span {
+    color: var(--gold-ink);
+    border-color: var(--gold-ink);
+}
+
+.theme-toggle svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* One icon per mode, picked in CSS so the script only moves the attribute.
+   Dark shows the sun, because pressing it goes to light. */
+:root:not([data-theme="light"]) .icon-moon,
+:root[data-theme="light"] .icon-sun {
+    display: none;
 }
 
 /* ─── Decorative note field, matching the app's welcome screen ─── */
@@ -61,10 +196,10 @@ section {
 
 .notes span {
     position: absolute;
-    color: var(--gold);
+    color: var(--gold-ink);
     font-family: var(--display);
     line-height: 1;
-    opacity: var(--o);
+    opacity: calc(var(--o) * var(--note-boost));
     transform: rotate(var(--r));
     animation: twinkle var(--t) ease-in-out var(--d) infinite;
     will-change: opacity, transform;
@@ -75,11 +210,11 @@ section {
 @keyframes twinkle {
     0%,
     100% {
-        opacity: calc(var(--o) * 0.5);
+        opacity: calc(var(--o) * var(--note-boost) * 0.5);
         transform: rotate(var(--r)) scale(0.96);
     }
     50% {
-        opacity: calc(var(--o) * 1.7);
+        opacity: calc(var(--o) * var(--note-boost) * 1.7);
         transform: rotate(var(--r)) scale(1.06);
     }
 }
@@ -92,46 +227,275 @@ section {
 }
 
 /* ─── Hero ─── */
-.pill {
-    display: inline-block;
-    margin: 0 0 1.5rem;
-    padding: 0.35rem 0.9rem;
-    border: 1px solid var(--divider);
-    border-radius: 999px;
-    color: var(--gold);
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-block: clamp(3.5rem, 11vh, 6rem) clamp(3rem, 8vh, 5rem);
 }
 
 h1 {
     margin: 0 0 0.25rem;
-    color: var(--gold);
+    color: var(--gold-ink);
     font-family: var(--display);
-    font-size: clamp(3.75rem, 18vw, 6rem);
+    font-size: clamp(4rem, 19vw, 8.5rem);
     font-weight: 400;
     letter-spacing: 0.025em;
-    line-height: 1;
+    line-height: 0.95;
 }
 
 .tagline {
     margin: 0 0 2rem;
     color: var(--ink-dim);
-    font-size: 0.75rem;
+    font-size: clamp(0.75rem, 2.5vw, 0.85rem);
     letter-spacing: 0.2em;
     text-transform: uppercase;
 }
 
 .lead {
-    max-width: 34rem;
     margin: 0;
-    font-size: 1.075rem;
+    font-size: clamp(1.075rem, 3.5vw, 1.3rem);
+    line-height: 1.5;
+}
+
+/* ─── The hero phone ───────────────────────────────────────
+   470x653 of actual phone, trimmed out of a 935x879 export that was three
+   quarters empty. Capped well under its intrinsic width so it stays sharp;
+   a 2x re-export would let it go bigger.
+
+   The shadow is what separates it from the page. The body is a pale lavender
+   that sits at 8.75:1 on the dark canvas but only 2.09:1 on the cream one, so
+   in light mode the silhouette would otherwise dissolve into the background. */
+.hero-shot {
+    display: block;
+    width: 100%;
+    max-width: clamp(13rem, 62vw, 19rem);
+    height: auto;
+    margin-block: clamp(2rem, 5vh, 3rem) clamp(1.5rem, 4vh, 2.5rem);
+    filter: drop-shadow(0 1.25rem 2rem var(--shot-shadow));
+}
+
+/* ─── Call to action ─── */
+.cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-top: 2.25rem;
+    padding: 0.85rem 2.25rem;
+    border-radius: 0.5rem;
+    background: var(--gold);
+    color: var(--on-gold);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-decoration: none;
+    letter-spacing: 0.01em;
+    transition: background 150ms ease;
+}
+
+.cta:hover,
+.cta:focus-visible {
+    background: var(--gold-hover);
+}
+
+/* ─── Sections ─── */
+h2 {
+    margin: 0 0 1rem;
+    color: var(--gold-ink);
+    font-family: var(--display);
+    font-size: clamp(2rem, 8vw, 2.75rem);
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+h3 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--display);
+    font-size: 1.5rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.section-lead {
+    color: var(--ink-dim);
+    font-size: 1rem;
+}
+
+section + section {
+    margin-top: 5.5rem;
+    padding-top: 5.5rem;
+    border-top: 1px solid var(--subtle);
+}
+
+/* The hero runs to the fold and already ends in a scroll chevron, so a rule
+   under it reads as a seam rather than a divider. */
+.hero + section {
+    border-top: 0;
+    padding-top: 0;
+}
+
+/* ─── Numbered steps ─── */
+.steps {
+    display: grid;
+    gap: 2.75rem;
+    max-width: var(--column);
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+/* Number above the title rather than beside it, so the step centres with the
+   rest of the page instead of hanging off a left gutter. */
+.steps .num {
+    display: block;
+    color: var(--gold-ink);
+    font-family: var(--display);
+    font-size: 2.25rem;
+    line-height: 1;
+}
+
+.steps b {
+    display: block;
+    margin-top: 0.4rem;
+    color: var(--ink);
+}
+
+.steps p {
+    max-width: 24rem;
+    margin: 0.4rem auto 0;
+    color: var(--ink-dim);
+    font-size: 0.9375rem;
+}
+
+@media (min-width: 48rem) {
+    .steps {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 2.5rem 3rem;
+        max-width: none;
+    }
+}
+
+/* ─── Screenshots ───────────────────────────────────────────
+   Portrait phone proportions. The slot keeps the layout honest before the
+   captures exist, so the section can be judged at its real size. */
+.shots {
+    display: grid;
+    gap: 2rem;
+    justify-content: center;
+}
+
+.shots figure {
+    margin: 0;
+}
+
+.shots img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 17rem;
+    margin-inline: auto;
+    /* 810x1800, so the box matches the capture exactly and nothing is cropped.
+       `top` only matters if a future capture has a different ratio: it would
+       then lose its bottom rather than its header. */
+    aspect-ratio: 9 / 20;
+    object-fit: cover;
+    object-position: top;
+    border: 1px solid var(--divider);
+    border-radius: 1.5rem;
+    background: var(--surface);
+}
+
+.shots figcaption {
+    max-width: 17rem;
+    margin: 1rem auto 0;
+    color: var(--ink-dim);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+@media (min-width: 48rem) {
+    .shots {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2rem 1.5rem;
+    }
+}
+
+/* ─── Tiers ─── */
+.tiers {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.tier {
+    padding: 1.75rem 1.5rem;
+    border: 1px solid var(--subtle);
+    border-radius: 0.75rem;
+    background: var(--surface);
+}
+
+.tier-premium {
+    border-color: var(--gold-ink);
+    background: var(--gold-muted);
+}
+
+.price {
+    margin: 0.5rem 0 1.25rem;
+    color: var(--gold-ink);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.price span {
+    display: block;
+    color: var(--ink-dim);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tier ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tier li {
+    color: var(--ink-dim);
+    font-size: 0.9375rem;
+}
+
+.tier li + li {
+    margin-top: 0.85rem;
+}
+
+/* Inline rather than a hanging marker: centred text has no left edge for one
+   to hang from, so it travels with the line instead. */
+.tier li::before {
+    content: "\266A";
+    margin-right: 0.45rem;
+    color: var(--gold-ink);
+    font-family: var(--display);
+}
+
+@media (min-width: 40rem) {
+    .tiers {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
 }
 
 /* ─── Footer ─── */
 footer {
-    margin-top: 3.5rem;
+    margin-top: 5.5rem;
+    padding-top: 3rem;
+    border-top: 1px solid var(--subtle);
+    text-align: center;
 }
 
 .footer-link {
@@ -150,142 +514,13 @@ footer {
 
 .footer-link a:hover,
 .footer-link a:focus-visible {
-    color: var(--gold);
-    border-bottom-color: var(--gold);
+    color: var(--gold-ink);
+    border-bottom-color: var(--gold-ink);
 }
 
-/* ─── Call to action ─── */
-.cta {
-    display: inline-block;
-    margin-top: 2.25rem;
-    padding: 0.85rem 2rem;
-    border-radius: 0.5rem;
-    background: var(--gold);
-    color: var(--canvas);
-    font-size: 1rem;
-    font-weight: 600;
-    text-decoration: none;
-    letter-spacing: 0.01em;
-}
-
-.cta:hover,
-.cta:focus-visible {
-    background: #db8f00;
-}
-
-.cta-note {
-    margin: 0.75rem 0 0;
-    color: var(--ink-dim);
-    font-size: 0.8125rem;
-}
-
-/* ─── Sections ─── */
-h2 {
-    margin: 0 0 1.75rem;
-    color: var(--gold);
-    font-family: var(--display);
-    font-size: clamp(1.75rem, 7vw, 2.25rem);
-    font-weight: 400;
-    letter-spacing: 0.04em;
-    line-height: 1.1;
-}
-
-section + section {
-    margin-top: 4.5rem;
-    padding-top: 4.5rem;
-    border-top: 1px solid var(--subtle);
-}
-
-/* ─── Collapsible section ─── */
-summary {
-    cursor: pointer;
-    /* Both are needed: the standard property plus the WebKit pseudo-element,
-       or Safari keeps its own disclosure triangle alongside the custom one. */
-    list-style: none;
-}
-
-summary::-webkit-details-marker {
-    display: none;
-}
-
-summary h2 {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin: 0;
-}
-
-summary h2::after {
-    content: "";
-    width: 0.5em;
-    height: 0.5em;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-0.15em) rotate(45deg);
-    transition: transform 150ms ease;
-}
-
-details[open] summary h2::after {
-    transform: translateY(0.1em) rotate(-135deg);
-}
-
-summary:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 4px;
-    border-radius: 0.25rem;
-}
-
-details[open] .steps {
-    margin-top: 1.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    summary h2::after {
-        transition: none;
-    }
-}
-
-/* ─── Numbered steps ─── */
-.steps {
-    display: grid;
-    gap: 1.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    text-align: left;
-}
-
-.steps li {
-    display: grid;
-    grid-template-columns: 2rem 1fr;
-    gap: 0.25rem 1rem;
-    align-items: baseline;
-}
-
-.steps b {
-    grid-column: 2;
-    color: var(--ink);
-}
-
-.steps .num {
-    grid-row: span 2;
-    color: var(--gold);
-    font-family: var(--display);
-    font-size: 1.75rem;
-    line-height: 1;
-}
-
-.steps p {
-    grid-column: 2;
-    margin: 0;
-    color: var(--ink-dim);
-    font-size: 0.9375rem;
-}
-
-/* ─── Footer ─── */
 .legal {
     margin: 1.5rem 0 0;
-    color: var(--ink-dim);
+    color: var(--ink-faint);
     font-size: 0.75rem;
     line-height: 1.7;
 }
@@ -296,5 +531,5 @@ details[open] .steps {
 
 .legal a:hover,
 .legal a:focus-visible {
-    color: var(--gold);
+    color: var(--gold-ink);
 }
